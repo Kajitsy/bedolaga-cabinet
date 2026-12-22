@@ -1,4 +1,8 @@
-import { tariffTrafficLabel } from '../../../utils/tariffTrafficLabel';
+import {
+  formatTariffCategoryLimit,
+  getActiveTariffTrafficLimits,
+  tariffTrafficLabel,
+} from '../../../utils/tariffTrafficLabel';
 import { useTranslation } from 'react-i18next';
 
 import { ChevronRightIcon } from '@/components/icons';
@@ -64,7 +68,12 @@ export function TariffPickerLite({
       tariff.device_limit === 0
         ? t('lite.tariff.unlimitedDevices', 'Устройств без ограничений')
         : t('subscription.devices', { count: tariff.device_limit });
-    return `${tariffTrafficLabel(tariff.traffic_limit_gb, t)}, ${devices}`;
+    const categoryLimits = getActiveTariffTrafficLimits(tariff);
+    const trafficPart =
+      categoryLimits.length > 0
+        ? `${tariffTrafficLabel(tariff.traffic_limit_gb, t)} · ${categoryLimits.map((l) => formatTariffCategoryLimit(l, t)).join(', ')}`
+        : tariffTrafficLabel(tariff.traffic_limit_gb, t);
+    return `${trafficPart}, ${devices}`;
   };
 
   return (

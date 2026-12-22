@@ -15,6 +15,7 @@ export type TrafficLimitStrategy = 'NO_RESET' | 'DAY' | 'WEEK' | 'MONTH' | 'MONT
 
 export interface TariffTrafficLimitItem {
   category_uuid: string;
+  category_name?: string | null;
   traffic_limit_gb: number;
   traffic_limit_strategy: TrafficLimitStrategy;
 }

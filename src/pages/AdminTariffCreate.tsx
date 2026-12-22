@@ -215,7 +215,13 @@ export default function AdminTariffCreate() {
       traffic_topup_packages: trafficTopupPackages,
       max_topup_traffic_gb: toNumber(maxTopupTrafficGb),
       traffic_limits_enabled: trafficLimitsEnabled,
-      traffic_limits: trafficLimits,
+      traffic_limits: trafficLimits.map((item) => {
+        const cat = trafficLimitCategories.find((c) => c.uuid === item.category_uuid);
+        return {
+          ...item,
+          category_name: cat?.name ?? item.category_name ?? null,
+        };
+      }),
       is_daily: isDaily,
       daily_price_kopeks: isDaily ? toNumber(dailyPriceKopeks) : 0,
       // Пустая строка отвязывает тариф от продукта Lava
@@ -816,10 +822,14 @@ export default function AdminTariffCreate() {
                             disabled={!newLimitCategoryUuid}
                             onClick={() => {
                               if (!newLimitCategoryUuid) return;
+                              const selectedCat = availableCategories.find(
+                                (c) => c.uuid === newLimitCategoryUuid,
+                              );
                               setTrafficLimits((prev) => [
                                 ...prev,
                                 {
                                   category_uuid: newLimitCategoryUuid,
+                                  category_name: selectedCat?.name ?? null,
                                   traffic_limit_gb: toNumber(newLimitGb, 0),
                                   traffic_limit_strategy: newLimitStrategy,
                                 },

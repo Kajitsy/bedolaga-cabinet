@@ -322,6 +322,13 @@ export interface TariffServer {
   name: string;
 }
 
+export interface TariffTrafficLimit {
+  category_uuid: string;
+  category_name?: string | null;
+  traffic_limit_gb: number;
+  traffic_limit_strategy: string;
+}
+
 export interface Tariff {
   id: number;
   name: string;
@@ -331,6 +338,8 @@ export interface Tariff {
   tier_level: number;
   traffic_limit_gb: number;
   traffic_limit_label: string;
+  traffic_limits_enabled?: boolean;
+  traffic_limits?: TariffTrafficLimit[];
   is_unlimited_traffic: boolean;
   device_limit: number;
   purchase_device_selection_supported?: boolean;

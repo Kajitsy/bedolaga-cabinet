@@ -12,7 +12,11 @@ import { buttonVariants } from '@/components/primitives/Button/Button.variants';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
 import { formatLiteDate } from '@/utils/liteDate';
-import { tariffTrafficLabel } from '@/utils/tariffTrafficLabel';
+import {
+  formatTariffCategoryLimit,
+  getActiveTariffTrafficLimits,
+  tariffTrafficLabel,
+} from '@/utils/tariffTrafficLabel';
 import InsufficientBalancePrompt from '../../InsufficientBalancePrompt';
 import type { Subscription, Tariff } from '../../../types';
 import { Skeleton, SkeletonGroup } from '../../ui/skeleton';
@@ -199,6 +203,11 @@ export function SwitchTariffSheet({
                 </dt>
                 <dd className="min-w-0 space-y-1 text-end text-sm text-dark-100">
                   <div>{tariffTrafficLabel(target.traffic_limit_gb, t)}</div>
+                  {getActiveTariffTrafficLimits(target).map((limit) => (
+                    <div key={limit.category_uuid} className="text-xs text-dark-300">
+                      {formatTariffCategoryLimit(limit, t)}
+                    </div>
+                  ))}
                   <div>
                     {target.device_limit === 0
                       ? t('lite.tariff.unlimitedDevices')

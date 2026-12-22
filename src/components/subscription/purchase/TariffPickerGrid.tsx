@@ -1,4 +1,8 @@
-import { tariffTrafficLabel } from '../../../utils/tariffTrafficLabel';
+import {
+  formatTariffCategoryLimit,
+  getActiveTariffTrafficLimits,
+  tariffTrafficLabel,
+} from '../../../utils/tariffTrafficLabel';
 import { useTranslation } from 'react-i18next';
 import { BestValueBadge, bestValueFrame } from '../BestValueBadge';
 import { useNavigate } from 'react-router';
@@ -198,6 +202,22 @@ export function TariffPickerGrid({
                     </div>
                   )}
                 </div>
+                {(() => {
+                  const categoryLimits = getActiveTariffTrafficLimits(tariff);
+                  if (categoryLimits.length === 0) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {categoryLimits.map((limit) => (
+                        <span
+                          key={limit.category_uuid}
+                          className="rounded-md bg-dark-700/70 px-2 py-0.5 text-xs text-dark-200"
+                        >
+                          {formatTariffCategoryLimit(limit, t)}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
                 {/* Price info */}
                 <div className="mt-3 border-t border-dark-700/50 pt-3 text-sm text-dark-400">
                   {(() => {

@@ -136,6 +136,7 @@ it('включение тогла и добавление категории о�
   expect(submitted[0].traffic_limits).toEqual([
     {
       category_uuid: CAT_RU,
+      category_name: 'RU Nodes',
       traffic_limit_gb: 50,
       traffic_limit_strategy: 'MONTH',
     },

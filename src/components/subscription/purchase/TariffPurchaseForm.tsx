@@ -1,6 +1,10 @@
 import { PayHotPurchaseButton } from './PayHotPurchaseButton';
 import { CisPayPurchaseButton } from './CisPayPurchaseButton';
-import { tariffTrafficLabel } from '../../../utils/tariffTrafficLabel';
+import {
+  formatTariffCategoryLimit,
+  getActiveTariffTrafficLimits,
+  tariffTrafficLabel,
+} from '../../../utils/tariffTrafficLabel';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -565,6 +569,13 @@ export function TariffPurchaseForm({
               {tariffTrafficLabel(tariff.traffic_limit_gb, t)}
             </span>
           </div>
+          {getActiveTariffTrafficLimits(tariff).map((limit) => (
+            <div key={limit.category_uuid}>
+              <span className="rounded-md bg-dark-700/70 px-2 py-0.5 text-xs text-dark-200">
+                {formatTariffCategoryLimit(limit, t)}
+              </span>
+            </div>
+          ))}
           <div>
             <span className="text-dark-500">{t('subscription.devices')}:</span>
             <span className="ml-2 text-dark-200">
