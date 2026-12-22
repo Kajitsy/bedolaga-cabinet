@@ -45,30 +45,33 @@ export function getDisplayTraffic(
 ): DisplayTraffic {
   const baseLimitGb = refreshed?.traffic_limit_gb ?? subscription.traffic_limit_gb;
   const baseUsedGb = refreshed?.traffic_used_gb ?? subscription.traffic_used_gb;
+  const hasRefreshedLimits = refreshed?.traffic_limits !== undefined;
   const buckets =
-    (refreshed?.traffic_limits !== undefined
-      ? refreshed.traffic_limits
-      : subscription.traffic_limits) ?? [];
+    (hasRefreshedLimits ? refreshed.traffic_limits : subscription.traffic_limits) ?? [];
 
   const finiteBuckets = buckets.filter(isFiniteBucket);
   const hasFiniteCategory = finiteBuckets.length > 0;
   const hasFiniteBase = baseLimitGb > 0;
 
-  const effectiveLimitCandidate =
-    refreshed?.effective_traffic_limit_gb !== undefined
+  const effectiveLimitCandidate = hasRefreshedLimits
+    ? refreshed.effective_traffic_limit_gb
+    : refreshed?.effective_traffic_limit_gb !== undefined
       ? refreshed.effective_traffic_limit_gb
       : subscription.effective_traffic_limit_gb;
-  const effectiveUsedCandidate =
-    refreshed?.effective_traffic_used_gb !== undefined
+  const effectiveUsedCandidate = hasRefreshedLimits
+    ? refreshed.effective_traffic_used_gb
+    : refreshed?.effective_traffic_used_gb !== undefined
       ? refreshed.effective_traffic_used_gb
       : subscription.effective_traffic_used_gb;
-  const effectivePercentCandidate =
-    refreshed?.effective_traffic_used_percent !== undefined
+  const effectivePercentCandidate = hasRefreshedLimits
+    ? refreshed.effective_traffic_used_percent
+    : refreshed?.effective_traffic_used_percent !== undefined
       ? refreshed.effective_traffic_used_percent
       : subscription.effective_traffic_used_percent;
 
-  const hasCustomLimitsFlag =
-    refreshed?.has_custom_traffic_limits !== undefined
+  const hasCustomLimitsFlag = hasRefreshedLimits
+    ? refreshed.has_custom_traffic_limits
+    : refreshed?.has_custom_traffic_limits !== undefined
       ? refreshed.has_custom_traffic_limits
       : subscription.has_custom_traffic_limits;
 

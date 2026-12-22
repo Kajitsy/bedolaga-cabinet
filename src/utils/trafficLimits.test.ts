@@ -153,6 +153,84 @@ describe('getDisplayTraffic', () => {
     expect(result.usedGb).toBe(7);
     expect(result.percent).toBe(0);
   });
+
+  it('treats explicit empty refreshed.traffic_limits as authoritative without stale subscription fallback', () => {
+    const staleCat = bucket({
+      category_uuid: 'cat-stale',
+      traffic_limit_gb: 50,
+      used_traffic_gb: 10,
+    });
+    const result = getDisplayTraffic(
+      {
+        traffic_limit_gb: 20,
+        traffic_used_gb: 5,
+        traffic_used_percent: 25,
+        has_custom_traffic_limits: true,
+        traffic_limits: [staleCat],
+        effective_traffic_limit_gb: 70,
+        effective_traffic_used_gb: 15,
+        effective_traffic_used_percent: 21.4,
+      },
+      {
+        traffic_limit_gb: 20,
+        traffic_used_gb: 8,
+        traffic_used_percent: 40,
+        is_unlimited: false,
+        traffic_limits: [],
+      },
+    );
+
+    expect(result).toEqual({
+      isUnlimited: false,
+      usedGb: 8,
+      limitGb: 20,
+      percent: 40,
+      hasCustomLimits: false,
+      baseLimitGb: 20,
+      baseUsedGb: 8,
+      buckets: [],
+    });
+  });
+
+  it('does not fall back to stale subscription effective_traffic_* when refreshed provides traffic_limits', () => {
+    const staleCat = bucket({
+      category_uuid: 'cat-stale',
+      traffic_limit_gb: 50,
+      used_traffic_gb: 10,
+    });
+    const freshCat = bucket({
+      category_uuid: 'cat-fresh',
+      traffic_limit_gb: 30,
+      traffic_limit_bytes: 30 * GB,
+      used_traffic_gb: 6,
+      used_traffic_bytes: 6 * GB,
+      traffic_used_percent: 20,
+    });
+    const result = getDisplayTraffic(
+      {
+        traffic_limit_gb: 20,
+        traffic_used_gb: 5,
+        has_custom_traffic_limits: true,
+        traffic_limits: [staleCat],
+        effective_traffic_limit_gb: 70,
+        effective_traffic_used_gb: 15,
+        effective_traffic_used_percent: 21.4,
+      },
+      {
+        traffic_limit_gb: 20,
+        traffic_used_gb: 4,
+        traffic_used_percent: 20,
+        is_unlimited: false,
+        traffic_limits: [freshCat],
+      },
+    );
+
+    expect(result.hasCustomLimits).toBe(true);
+    expect(result.buckets).toEqual([freshCat]);
+    expect(result.limitGb).toBe(50);
+    expect(result.usedGb).toBe(10);
+    expect(result.percent).toBe(20);
+  });
 });
 
 describe('isCategoryLimited & formatBucketLimit', () => {

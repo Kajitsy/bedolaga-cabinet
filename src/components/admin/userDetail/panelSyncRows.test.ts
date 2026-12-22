@@ -137,6 +137,36 @@ describe('panelSyncRows', () => {
       }),
     ).toEqual(['trafficLimits']);
   });
+
+  it('категории трафика: дубликат category_uuid с любой стороны считается расхождением', () => {
+    const a1 = bucket({ category_uuid: 'a', used_traffic_bytes: 10 * GB });
+    const a2 = bucket({ category_uuid: 'a', used_traffic_bytes: 10 * GB });
+    const b = bucket({ category_uuid: 'b', category_name: 'EU' });
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a1, a2],
+        panel_traffic_limits: [a1, b],
+      }),
+    ).toEqual(['trafficLimits']);
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a1, b],
+        panel_traffic_limits: [a1, a2],
+      }),
+    ).toEqual(['trafficLimits']);
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a1, a2],
+        panel_traffic_limits: [a1, a2],
+      }),
+    ).toEqual(['trafficLimits']);
+  });
 });
 
 describe('открытый временный доступ', () => {

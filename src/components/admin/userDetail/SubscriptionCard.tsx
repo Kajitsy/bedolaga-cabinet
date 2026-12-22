@@ -87,12 +87,16 @@ export function SubscriptionCard({
   const methodLabel = usePaymentMethodLabel();
   const [resettingKey, setResettingKey] = useState<string | null>(null);
 
-  const usedGb = panelInfo?.found
-    ? panelInfo.used_traffic_bytes / BYTES_IN_GB
-    : sub.traffic_used_gb;
+  const isManaged = sub.traffic_accounting_mode === 'managed';
+  const preferSettledSub =
+    (isManaged || sub.effective_traffic_used_gb != null) && sub.traffic_used_gb != null;
+  const usedGb =
+    preferSettledSub || !panelInfo?.found
+      ? sub.traffic_used_gb
+      : panelInfo.used_traffic_bytes / BYTES_IN_GB;
   const limits = sub.traffic_limits?.length
     ? sub.traffic_limits
-    : sub.traffic_limits === undefined && panelInfo?.found
+    : !isManaged && sub.traffic_limits === undefined && panelInfo?.found
       ? (panelInfo.traffic_limits ?? [])
       : [];
   const displayTraffic = getDisplayTraffic({

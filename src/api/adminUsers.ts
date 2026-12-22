@@ -32,6 +32,7 @@ export interface UserSubscriptionInfo {
   grace_until?: string | null;
   purchased_traffic_gb: number;
   traffic_purchases: TrafficPurchaseInfo[];
+  traffic_accounting_mode?: 'legacy' | 'managed';
   has_custom_traffic_limits?: boolean;
   traffic_limits?: TrafficLimitBucket[];
   effective_traffic_limit_gb?: number | null;

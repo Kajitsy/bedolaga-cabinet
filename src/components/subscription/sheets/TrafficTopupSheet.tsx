@@ -71,6 +71,21 @@ export function TrafficTopupSheet({
     },
   });
 
+  const hasCustomLimits = Boolean(
+    subscription.has_custom_traffic_limits || (subscription.traffic_limits?.length ?? 0) > 0,
+  );
+  const allowanceText = t(
+    hasCustomLimits
+      ? 'subscription.additionalOptions.currentBaseTrafficLimit'
+      : 'subscription.additionalOptions.currentTrafficLimit',
+    {
+      limit: subscription.traffic_limit_gb,
+      used: hasUnknownManagedTraffic(subscription)
+        ? '—'
+        : (subscription.traffic_used_gb ?? 0).toFixed(1),
+    },
+  );
+
   if (!open) {
     return (
       <button
@@ -82,14 +97,7 @@ export function TrafficTopupSheet({
             <div className="font-medium text-dark-100">
               {t('subscription.additionalOptions.buyTraffic')}
             </div>
-            <div className="mt-1 text-sm text-dark-400">
-              {t('subscription.additionalOptions.currentTrafficLimit', {
-                limit: subscription.traffic_limit_gb,
-                used: hasUnknownManagedTraffic(subscription)
-                  ? '—'
-                  : subscription.traffic_used_gb.toFixed(1),
-              })}
-            </div>
+            <div className="mt-1 text-sm text-dark-400">{allowanceText}</div>
           </div>
           <ChevronRightIcon className="text-dark-400" />
         </div>
@@ -117,10 +125,17 @@ export function TrafficTopupSheet({
         </button>
       </div>
 
+      {hasCustomLimits && <div className="mb-2 text-xs text-dark-400">{allowanceText}</div>}
+
       <div
         className={`mb-4 rounded-lg p-2 text-xs ${isDark ? 'bg-dark-700/30 text-dark-500' : 'bg-champagne-300/40 text-champagne-600'}`}
       >
-        ⚠️ {t('subscription.additionalOptions.trafficWarning')}
+        ⚠️{' '}
+        {t(
+          hasCustomLimits
+            ? 'subscription.additionalOptions.baseTrafficWarning'
+            : 'subscription.additionalOptions.trafficWarning',
+        )}
       </div>
 
       {!trafficPackages || trafficPackages.length === 0 ? (
