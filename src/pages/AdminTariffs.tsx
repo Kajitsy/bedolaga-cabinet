@@ -24,6 +24,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import {
   BackIcon,
+  ChartIcon,
   CheckIcon,
   EditIcon,
   GiftIcon,
@@ -42,6 +43,7 @@ interface SortableTariffCardProps {
   onDelete: () => void;
   onToggle: () => void;
   onToggleTrial: () => void;
+  onToggleTrafficLimits: () => void;
 }
 
 function SortableTariffCard({
@@ -50,6 +52,7 @@ function SortableTariffCard({
   onDelete,
   onToggle,
   onToggleTrial,
+  onToggleTrafficLimits,
 }: SortableTariffCardProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -112,6 +115,13 @@ function SortableTariffCard({
                     {t('admin.tariffs.trial')}
                   </span>
                 )}
+                {tariff.traffic_limits_enabled && (
+                  <span className="rounded bg-accent-500/20 px-2 py-0.5 text-xs text-accent-300">
+                    {t('admin.tariffs.trafficLimitsBadge', {
+                      count: tariff.traffic_limits_count ?? 0,
+                    })}
+                  </span>
+                )}
                 {tariff.show_in_gift && (
                   <span className="inline-flex items-center gap-1 rounded bg-purple-500/20 px-2 py-0.5 text-xs text-purple-400">
                     <GiftIcon className="h-3 w-3" />
@@ -169,6 +179,19 @@ function SortableTariffCard({
                 title={t('admin.tariffs.toggleTrial')}
               >
                 <GiftIcon />
+              </button>
+
+              <button
+                onClick={onToggleTrafficLimits}
+                className={`rounded-lg p-2 transition-colors ${
+                  tariff.traffic_limits_enabled
+                    ? 'bg-accent-500/20 text-accent-400 hover:bg-accent-500/30'
+                    : 'bg-dark-700 text-dark-400 hover:bg-dark-600'
+                }`}
+                title={t('admin.tariffs.toggleTrafficLimits')}
+                aria-pressed={!!tariff.traffic_limits_enabled}
+              >
+                <ChartIcon className="h-5 w-5" />
               </button>
 
               <button
@@ -278,6 +301,13 @@ export default function AdminTariffs() {
     },
   });
 
+  const toggleTrafficLimitsMutation = useMutation({
+    mutationFn: tariffsApi.toggleTrafficLimits,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tariffs'] });
+    },
+  });
+
   // DnD sensors
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -375,6 +405,7 @@ export default function AdminTariffs() {
                   onDelete={() => handleDelete(tariff)}
                   onToggle={() => toggleMutation.mutate(tariff.id)}
                   onToggleTrial={() => toggleTrialMutation.mutate(tariff.id)}
+                  onToggleTrafficLimits={() => toggleTrafficLimitsMutation.mutate(tariff.id)}
                 />
               ))}
             </div>

@@ -11,6 +11,30 @@ export interface ServerTrafficLimit {
   traffic_limit_gb: number;
 }
 
+export type TrafficLimitStrategy = 'NO_RESET' | 'DAY' | 'WEEK' | 'MONTH' | 'MONTH_ROLLING';
+
+export interface TariffTrafficLimitItem {
+  category_uuid: string;
+  traffic_limit_gb: number;
+  traffic_limit_strategy: TrafficLimitStrategy;
+}
+
+export interface AvailableTrafficLimitCategory {
+  uuid: string;
+  name: string;
+  description: string | null;
+  is_auto_assign_enabled: boolean;
+  default_traffic_limit_gb: number;
+  default_traffic_limit_strategy: TrafficLimitStrategy;
+  nodes_count: number;
+}
+
+export interface TariffTrafficLimitsToggleResponse {
+  id: number;
+  traffic_limits_enabled: boolean;
+  message: string;
+}
+
 export interface ServerInfo {
   id: number;
   squad_uuid: string;
@@ -40,6 +64,8 @@ export interface TariffListItem {
   /** Свой тег панельного пользователя Remnawave; null — общий тег из настроек */
   panel_tag?: string | null;
   traffic_limit_gb: number;
+  traffic_limits_enabled?: boolean;
+  traffic_limits_count?: number;
   device_limit: number;
   tier_level: number;
   display_order: number;
@@ -73,6 +99,8 @@ export interface TariffDetail {
   is_highlighted?: boolean;
   allowed_squads: string[];
   server_traffic_limits: Record<string, ServerTrafficLimit>;
+  traffic_limits_enabled?: boolean;
+  traffic_limits?: TariffTrafficLimitItem[];
   servers: ServerInfo[];
   promo_groups: PromoGroupInfo[];
   subscriptions_count: number;
@@ -124,6 +152,8 @@ export interface TariffCreateRequest {
   is_highlighted?: boolean;
   allowed_squads?: string[];
   server_traffic_limits?: Record<string, ServerTrafficLimit>;
+  traffic_limits_enabled?: boolean;
+  traffic_limits?: TariffTrafficLimitItem[];
   promo_group_ids?: number[];
   // Произвольное количество дней
   custom_days_enabled?: boolean;
@@ -178,6 +208,8 @@ export interface TariffUpdateRequest {
   is_highlighted?: boolean;
   allowed_squads?: string[];
   server_traffic_limits?: Record<string, ServerTrafficLimit>;
+  traffic_limits_enabled?: boolean;
+  traffic_limits?: TariffTrafficLimitItem[];
   promo_group_ids?: number[];
   // Произвольное количество дней
   custom_days_enabled?: boolean;
@@ -277,6 +309,14 @@ export const tariffsApi = {
     return response.data;
   },
 
+  // Toggle per-category traffic limits
+  toggleTrafficLimits: async (tariffId: number): Promise<TariffTrafficLimitsToggleResponse> => {
+    const response = await apiClient.post(
+      `/cabinet/admin/tariffs/${tariffId}/traffic-limits/toggle`,
+    );
+    return response.data;
+  },
+
   // Get tariff stats
   getTariffStats: async (tariffId: number): Promise<TariffStats> => {
     const response = await apiClient.get(`/cabinet/admin/tariffs/${tariffId}/stats`);
@@ -303,6 +343,14 @@ export const tariffsApi = {
   // Get available external squads from Remnawave
   getAvailableExternalSquads: async (): Promise<ExternalSquadInfo[]> => {
     const response = await apiClient.get('/cabinet/admin/tariffs/available-external-squads');
+    return response.data;
+  },
+
+  // Get available traffic limit categories from Remnawave 3.4.11
+  getAvailableTrafficLimitCategories: async (): Promise<AvailableTrafficLimitCategory[]> => {
+    const response = await apiClient.get(
+      '/cabinet/admin/tariffs/available-traffic-limit-categories',
+    );
     return response.data;
   },
 };

@@ -10,6 +10,8 @@ import {
   type PeriodPrice,
   type ServerInfo,
   type ExternalSquadInfo,
+  type TariffTrafficLimitItem,
+  type TrafficLimitStrategy,
 } from '../api/tariffs';
 import { AdminBackButton } from '../components/admin';
 import { createNumberInputHandler, toNumber } from '../utils/inputHelpers';
@@ -66,6 +68,13 @@ export default function AdminTariffCreate() {
   const [maxTopupTrafficGb, setMaxTopupTrafficGb] = useState<number | ''>(0);
   const [trafficTopupPackages, setTrafficTopupPackages] = useState<Record<string, number>>({});
 
+  // Per-category traffic limits (Remnawave 3.4.11)
+  const [trafficLimitsEnabled, setTrafficLimitsEnabled] = useState(false);
+  const [trafficLimits, setTrafficLimits] = useState<TariffTrafficLimitItem[]>([]);
+  const [newLimitCategoryUuid, setNewLimitCategoryUuid] = useState('');
+  const [newLimitGb, setNewLimitGb] = useState<number | ''>(0);
+  const [newLimitStrategy, setNewLimitStrategy] = useState<TrafficLimitStrategy>('NO_RESET');
+
   // New traffic package for adding
   const [newPackageGb, setNewPackageGb] = useState<number | ''>(10);
   const [newPackagePrice, setNewPackagePrice] = useState<number | ''>(100);
@@ -108,6 +117,12 @@ export default function AdminTariffCreate() {
     queryFn: () => tariffsApi.getAvailablePromoGroups(),
   });
 
+  // Fetch traffic limit categories from Remnawave 3.4.11
+  const { data: trafficLimitCategories = [] } = useQuery({
+    queryKey: ['admin-tariffs-traffic-limit-categories'],
+    queryFn: () => tariffsApi.getAvailableTrafficLimitCategories?.() ?? Promise.resolve([]),
+  });
+
   // Fetch tariff for editing
   const { isLoading: isLoadingTariff } = useQuery({
     queryKey: ['admin-tariff', id],
@@ -141,6 +156,8 @@ export default function AdminTariffCreate() {
       setTrafficTopupEnabled(data.traffic_topup_enabled || false);
       setMaxTopupTrafficGb(data.max_topup_traffic_gb || 0);
       setTrafficTopupPackages(data.traffic_topup_packages || {});
+      setTrafficLimitsEnabled(data.traffic_limits_enabled ?? false);
+      setTrafficLimits(data.traffic_limits || []);
       setTrafficResetMode(data.traffic_reset_mode || null);
       setShowInGift(data.show_in_gift ?? true);
       setIsTariffHighlighted(data.is_highlighted ?? false);
@@ -197,6 +214,8 @@ export default function AdminTariffCreate() {
       traffic_topup_enabled: trafficTopupEnabled,
       traffic_topup_packages: trafficTopupPackages,
       max_topup_traffic_gb: toNumber(maxTopupTrafficGb),
+      traffic_limits_enabled: trafficLimitsEnabled,
+      traffic_limits: trafficLimits,
       is_daily: isDaily,
       daily_price_kopeks: isDaily ? toNumber(dailyPriceKopeks) : 0,
       // Пустая строка отвязывает тариф от продукта Lava
@@ -593,6 +612,234 @@ export default function AdminTariffCreate() {
             </div>
             <p className="mt-1 text-xs text-dark-500">{t('admin.tariffs.trafficLimitHint')}</p>
             <p className="mt-1 text-xs text-dark-400">{t('admin.tariffs.trafficLimitBaseHint')}</p>
+          </div>
+
+          {/* Per-category traffic limits (Remnawave 3.4.11) */}
+          <div className="space-y-3 rounded-lg border border-dark-700 bg-dark-800/40 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-medium text-dark-200">
+                  {t('admin.tariffs.trafficLimitsTitle')}
+                </h4>
+                <p className="mt-0.5 text-xs text-dark-500">
+                  {t('admin.tariffs.trafficLimitsHint')}
+                </p>
+              </div>
+              <button
+                type="button"
+                id="tariff-traffic-limits-toggle"
+                onClick={() => setTrafficLimitsEnabled(!trafficLimitsEnabled)}
+                role="switch"
+                aria-checked={trafficLimitsEnabled}
+                aria-label={t('admin.tariffs.trafficLimitsTitle')}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                  trafficLimitsEnabled ? 'bg-accent-500' : 'bg-dark-600'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${
+                    trafficLimitsEnabled ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {trafficLimitsEnabled && (
+              <div className="space-y-3 pt-1">
+                {trafficLimits.length === 0 ? (
+                  <p className="text-xs text-dark-500">{t('admin.tariffs.trafficLimitsEmpty')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {trafficLimits.map((item) => {
+                      const cat = trafficLimitCategories.find((c) => c.uuid === item.category_uuid);
+                      return (
+                        <div
+                          key={item.category_uuid}
+                          className="flex flex-wrap items-center gap-2 rounded-lg bg-dark-800 p-2.5"
+                        >
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-dark-200">
+                            {cat ? cat.name : item.category_uuid}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              value={item.traffic_limit_gb}
+                              onChange={(e) => {
+                                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                setTrafficLimits((prev) =>
+                                  prev.map((l) =>
+                                    l.category_uuid === item.category_uuid
+                                      ? { ...l, traffic_limit_gb: val }
+                                      : l,
+                                  ),
+                                );
+                              }}
+                              className="input w-20"
+                              aria-label={t('admin.tariffs.gbUnit')}
+                            />
+                            <span className="text-xs text-dark-400">
+                              {item.traffic_limit_gb === 0 ? '∞' : t('admin.tariffs.gbUnit')}
+                            </span>
+                          </div>
+                          <select
+                            value={item.traffic_limit_strategy}
+                            onChange={(e) => {
+                              const strategy = e.target.value as TrafficLimitStrategy;
+                              setTrafficLimits((prev) =>
+                                prev.map((l) =>
+                                  l.category_uuid === item.category_uuid
+                                    ? { ...l, traffic_limit_strategy: strategy }
+                                    : l,
+                                ),
+                              );
+                            }}
+                            className="input w-36 text-xs"
+                            aria-label={t('admin.tariffs.trafficLimitsStrategyLabel')}
+                          >
+                            <option value="NO_RESET">{t('admin.tariffs.resetModeNever')}</option>
+                            <option value="DAY">{t('admin.tariffs.resetModeDaily')}</option>
+                            <option value="WEEK">{t('admin.tariffs.resetModeWeekly')}</option>
+                            <option value="MONTH">{t('admin.tariffs.resetModeMonthly')}</option>
+                            <option value="MONTH_ROLLING">
+                              {t('admin.tariffs.resetModeMonthRolling')}
+                            </option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTrafficLimits((prev) =>
+                                prev.filter((l) => l.category_uuid !== item.category_uuid),
+                              )
+                            }
+                            className="rounded-lg p-1.5 text-dark-400 transition-colors hover:bg-error-500/20 hover:text-error-400"
+                            title={t('common.delete')}
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {trafficLimitCategories.length === 0 ? (
+                  <p className="text-xs text-dark-500">
+                    {t('admin.tariffs.trafficLimitsNoCategories')}
+                  </p>
+                ) : (
+                  (() => {
+                    const availableCategories = trafficLimitCategories.filter(
+                      (c) => !trafficLimits.some((l) => l.category_uuid === c.uuid),
+                    );
+                    if (availableCategories.length === 0) return null;
+                    return (
+                      <div className="rounded-lg border border-dashed border-dark-600 bg-dark-900/40 p-3">
+                        <h5 className="mb-2 text-xs font-medium text-dark-400">
+                          {t('admin.tariffs.trafficLimitsAddTitle')}
+                        </h5>
+                        <div className="flex flex-wrap items-end gap-2">
+                          <div className="min-w-[160px] flex-1">
+                            <label
+                              htmlFor="tariff-new-limit-category"
+                              className="mb-1 block text-xs text-dark-500"
+                            >
+                              {t('admin.tariffs.trafficLimitsCategoryLabel')}
+                            </label>
+                            <select
+                              id="tariff-new-limit-category"
+                              value={newLimitCategoryUuid}
+                              onChange={(e) => {
+                                const uuid = e.target.value;
+                                setNewLimitCategoryUuid(uuid);
+                                const found = availableCategories.find((c) => c.uuid === uuid);
+                                if (found) {
+                                  setNewLimitGb(found.default_traffic_limit_gb);
+                                  setNewLimitStrategy(found.default_traffic_limit_strategy);
+                                }
+                              }}
+                              className="input w-full text-sm"
+                            >
+                              <option value="">
+                                {t('admin.tariffs.trafficLimitsSelectCategory')}
+                              </option>
+                              {availableCategories.map((cat) => (
+                                <option key={cat.uuid} value={cat.uuid}>
+                                  {cat.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="tariff-new-limit-gb"
+                              className="mb-1 block text-xs text-dark-500"
+                            >
+                              {t('admin.tariffs.gbUnit')}
+                            </label>
+                            <input
+                              id="tariff-new-limit-gb"
+                              type="number"
+                              min={0}
+                              value={newLimitGb}
+                              onChange={createNumberInputHandler(setNewLimitGb, 0)}
+                              className="input w-20"
+                              placeholder="0"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="tariff-new-limit-strategy"
+                              className="mb-1 block text-xs text-dark-500"
+                            >
+                              {t('admin.tariffs.trafficLimitsStrategyLabel')}
+                            </label>
+                            <select
+                              id="tariff-new-limit-strategy"
+                              value={newLimitStrategy}
+                              onChange={(e) =>
+                                setNewLimitStrategy(e.target.value as TrafficLimitStrategy)
+                              }
+                              className="input w-36 text-sm"
+                            >
+                              <option value="NO_RESET">{t('admin.tariffs.resetModeNever')}</option>
+                              <option value="DAY">{t('admin.tariffs.resetModeDaily')}</option>
+                              <option value="WEEK">{t('admin.tariffs.resetModeWeekly')}</option>
+                              <option value="MONTH">{t('admin.tariffs.resetModeMonthly')}</option>
+                              <option value="MONTH_ROLLING">
+                                {t('admin.tariffs.resetModeMonthRolling')}
+                              </option>
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!newLimitCategoryUuid}
+                            onClick={() => {
+                              if (!newLimitCategoryUuid) return;
+                              setTrafficLimits((prev) => [
+                                ...prev,
+                                {
+                                  category_uuid: newLimitCategoryUuid,
+                                  traffic_limit_gb: toNumber(newLimitGb, 0),
+                                  traffic_limit_strategy: newLimitStrategy,
+                                },
+                              ]);
+                              setNewLimitCategoryUuid('');
+                              setNewLimitGb(0);
+                              setNewLimitStrategy('NO_RESET');
+                            }}
+                            className="btn-primary flex items-center gap-1 px-3 py-2 text-sm"
+                          >
+                            <PlusIcon />
+                            {t('admin.tariffs.addButton')}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
+            )}
           </div>
 
           {/* Device Limit */}
