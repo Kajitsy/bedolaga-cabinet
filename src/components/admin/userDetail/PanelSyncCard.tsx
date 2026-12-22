@@ -8,6 +8,8 @@ import { useNativeDialog } from '@/platform/hooks/useNativeDialog';
 import { formatDayMonth, formatShortDate } from '@/utils/format';
 import { formatGb } from '@/utils/formatNumber';
 import { relativeTimeParts } from '@/utils/relativeTime';
+import type { TrafficLimitBucket } from '@/types';
+import { isCategoryLimited } from '@/utils/trafficLimits';
 import {
   type SyncRowKey,
   isBotStatusLive,
@@ -72,6 +74,17 @@ export function PanelSyncCard({ status, loading, busy, onPull, onPush }: PanelSy
   };
 
   const liveWord = (live: boolean) => t(live ? `${ns}.live` : `${ns}.notLive`);
+  const formatLimitsSummary = (limits?: TrafficLimitBucket[]) => {
+    if (!limits || limits.length === 0) return t(`${ns}.noCategories`);
+    const limitedCount = limits.filter(isCategoryLimited).length;
+    if (limitedCount > 0) {
+      return t(`${ns}.categoriesWithLimited`, {
+        count: limits.length,
+        limited: limitedCount,
+      });
+    }
+    return t(`${ns}.categoriesCount`, { count: limits.length });
+  };
   const cells: Record<SyncRowKey, (s: PanelSyncStatusResponse) => [string, string]> = {
     status: (s) => [
       liveWord(isBotStatusLive(s.bot_subscription_status)),
@@ -85,6 +98,11 @@ export function PanelSyncCard({ status, loading, busy, onPull, onPush }: PanelSy
     trafficUsed: (s) => [gb(s.bot_traffic_used_gb), gb(s.panel_traffic_used_gb)],
     devices: (s) => [String(s.bot_device_limit), String(s.panel_device_limit)],
     squads: (s) => [String(s.bot_squads?.length ?? 0), String(s.panel_squads?.length ?? 0)],
+    tag: (s) => [s.bot_tag || '—', s.panel_tag || '—'],
+    trafficLimits: (s) => [
+      formatLimitsSummary(s.bot_traffic_limits),
+      formatLimitsSummary(s.panel_traffic_limits),
+    ],
   };
 
   return (

@@ -539,6 +539,9 @@ export default function AdminTariffCreate() {
               placeholder="PAID_PRO"
             />
             <p className="mt-2 text-xs text-dark-500">{t('admin.tariffs.panelTagDesc')}</p>
+            <p className="mt-1 text-xs text-dark-400">
+              {t('admin.tariffs.panelTagCategoriesHint')}
+            </p>
           </div>
 
           {/* Trial days on this tariff */}
@@ -589,6 +592,7 @@ export default function AdminTariffCreate() {
               )}
             </div>
             <p className="mt-1 text-xs text-dark-500">{t('admin.tariffs.trafficLimitHint')}</p>
+            <p className="mt-1 text-xs text-dark-400">{t('admin.tariffs.trafficLimitBaseHint')}</p>
           </div>
 
           {/* Device Limit */}

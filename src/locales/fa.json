@@ -427,6 +427,20 @@
       "MONTH": "بازنشانی ماهانه",
       "MONTH_ROLLING": "بازنشانی هر ۳۰ روز"
     },
+    "trafficLimits": {
+      "title": "محدودیت دسته‌ها",
+      "baseLabel": "ترافیک پایه",
+      "limitedBadge": "محدود شده",
+      "resetAll": "بازنشانی همه",
+      "resetBucket": "بازنشانی",
+      "resetStrategy": {
+        "DAY": "بازنشانی روزانه",
+        "WEEK": "بازنشانی هفتگی",
+        "MONTH": "بازنشانی ماهانه",
+        "MONTH_ROLLING": "بازنشانی هر ۳۰ روز",
+        "NO_RESET": "بدون بازنشانی"
+      }
+    },
     "traffic": "ترافیک",
     "unlimited": "نامحدود",
     "used": "استفاده شده",
@@ -4210,6 +4224,7 @@
       "trafficLimitLabel": "محدودیت ترافیک",
       "gbUnit": "گیگابایت",
       "trafficLimitHint": "0 = ترافیک نامحدود",
+      "trafficLimitBaseHint": "سقف ترافیک پایه (برای نودهای بدون دسته) را تعیین می‌کند. اگر 0 باشد و دسته‌ها در Remnawave فعال باشند، نامحدود فقط برای نودهای پایه است.",
       "deviceLimitLabel": "دستگاه‌ها در تعرفه",
       "tierLevelLabel": "سطح تعرفه",
       "tierLevelHint": "بر دسترسی ارتقا بین تعرفه‌ها تأثیر می‌گذارد",
@@ -4302,6 +4317,7 @@
       "lavaProductDesc": "شناسه UUID محصول از پنل Lava: قیمت و دوره کسر در آنجا تنظیم می‌شود. خالی — تمدید خودکار برای این تعرفه در دسترس نیست.",
       "panelTagLabel": "برچسب در پنل Remnawave",
       "panelTagDesc": "حداکثر ۱۶ نویسه: حروف لاتین، ارقام و زیرخط. خالی — برچسب عمومی از تنظیمات (آزمایشی یا پولی). با این برچسب در پنل مشخص است کاربر روی کدام تعرفه است.",
+      "panelTagCategoriesHint": "قوانین محدودیت دسته‌ها در Remnawave به‌صورت خودکار به این برچسب متصل می‌شوند.",
       "trialDaysLabel": "روزهای آزمایشی در این تعرفه",
       "trialDaysDesc": "خالی — تنظیم عمومی مدت دوره آزمایشی.",
       "devices_one": "{{count}} دستگاه",
@@ -5136,6 +5152,8 @@
           "deviceLimitTitle": "محدودیت دستگاه",
           "deviceLimitHint": "حداکثر تعرفه: {{max}}",
           "removePackage": "حذف بسته",
+          "resetTrafficTitle": "بازنشانی ترافیک",
+          "trafficLimitReset": "ترافیک مصرف‌شده بازنشانی شد",
           "purchasedExtra": "{{gb}} گیگ خریداری‌شده",
           "periodDays": "{{count}} روز",
           "noNodeUsage": "در این بازه ترافیکی روی نودها نبود",
@@ -5157,7 +5175,10 @@
             "removePackage": "بسته {{gb}} گیگ حذف شود؟ ترافیک آن از بین می‌رود.",
             "deleteDevice": "دستگاه «{{name}}» حذف شود؟ باید دوباره متصل شود.",
             "resetDevices": "همه دستگاه‌ها بازنشانی شوند؟ همه باید دوباره متصل شوند.",
-            "cancelSbp": "پرداخت خودکار SBP خاموش شود؟"
+            "cancelSbp": "پرداخت خودکار SBP خاموش شود؟",
+            "resetTrafficAll": "ترافیک مصرف‌شده پایه و همه دسته‌ها بازنشانی شود؟",
+            "resetTrafficBase": "ترافیک مصرف‌شده پایه بازنشانی شود؟",
+            "resetTrafficCategory": "ترافیک مصرف‌شده دسته «{{name}}» بازنشانی شود؟"
           },
           "lastPayment": "آخرین پرداخت",
           "autopay": "تمدید خودکار",
@@ -5538,8 +5559,15 @@
             "trafficLimit": "سقف ترافیک",
             "trafficUsed": "مصرف",
             "devices": "دستگاه‌ها",
-            "squads": "اسکوادها"
+            "squads": "اسکوادها",
+            "tag": "برچسب",
+            "trafficLimits": "دسته‌های ترافیک"
           },
+          "noCategories": "ندارد",
+          "categoriesCount_one": "{{count}} دسته",
+          "categoriesCount_other": "{{count}} دسته",
+          "categoriesWithLimited_one": "{{count}} دسته ({{limited}} محدودشده)",
+          "categoriesWithLimited_other": "{{count}} دسته ({{limited}} محدودشده)",
           "graceNote": "این کاربر تا {{date}} دسترسی موقت دارد — تا آن زمان تنظیمات آن در پنل اعمال است. این مغایرت نیست و نیازی به همگام‌سازی ندارد."
         },
         "loadError": "بارگیری کاربر ممکن نشد",

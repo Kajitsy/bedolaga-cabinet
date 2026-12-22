@@ -1,3 +1,4 @@
+import type { TrafficLimitBucket } from '@/types';
 import apiClient from './client';
 
 export interface TrafficPurchaseInfo {
@@ -31,6 +32,12 @@ export interface UserSubscriptionInfo {
   grace_until?: string | null;
   purchased_traffic_gb: number;
   traffic_purchases: TrafficPurchaseInfo[];
+  has_custom_traffic_limits?: boolean;
+  traffic_limits?: TrafficLimitBucket[];
+  effective_traffic_limit_gb?: number | null;
+  effective_traffic_used_gb?: number | null;
+  effective_traffic_used_percent?: number | null;
+  panel_tag?: string | null;
 }
 
 export interface UserPromoGroupInfo {
@@ -174,6 +181,8 @@ export interface UserPanelInfo {
   online_at: string | null;
   last_connected_node_uuid: string | null;
   last_connected_node_name: string | null;
+  tag?: string | null;
+  traffic_limits?: TrafficLimitBucket[];
 }
 
 export interface SubscriptionRequestRecord {
@@ -296,6 +305,8 @@ export interface PanelUserInfo {
   device_limit: number;
   subscription_url: string | null;
   active_squads: string[];
+  tag?: string | null;
+  traffic_limits?: TrafficLimitBucket[];
 }
 
 export interface SyncFromPanelResponse {
@@ -338,8 +349,26 @@ export interface PanelSyncStatusResponse {
   /** Открыт временный доступ (грейс): панель намеренно держит его настройки. */
   grace_open?: boolean;
   grace_until?: string | null;
+  bot_tag?: string | null;
+  panel_tag?: string | null;
+  bot_traffic_limits?: TrafficLimitBucket[];
+  panel_traffic_limits?: TrafficLimitBucket[];
   has_differences: boolean;
   differences: string[];
+}
+
+export interface ResetTrafficLimitRequest {
+  category_uuid?: string | null;
+  reset_all?: boolean;
+  subscription_id?: number | null;
+}
+
+export interface ResetTrafficLimitResponse {
+  success: boolean;
+  message: string;
+  traffic_used_gb: number;
+  effective_traffic_used_gb?: number | null;
+  traffic_limits?: TrafficLimitBucket[];
 }
 
 // Update types
@@ -761,6 +790,18 @@ export const adminUsersApi = {
   // Reset subscription
   resetSubscription: async (userId: number): Promise<{ success: boolean; message: string }> => {
     const response = await apiClient.post(`/cabinet/admin/users/${userId}/reset-subscription`);
+    return response.data;
+  },
+
+  // Reset traffic limit (base, single category, or all)
+  resetTrafficLimit: async (
+    userId: number,
+    data: ResetTrafficLimitRequest = {},
+  ): Promise<ResetTrafficLimitResponse> => {
+    const response = await apiClient.post(
+      `/cabinet/admin/users/${userId}/reset-traffic-limit`,
+      data,
+    );
     return response.data;
   },
 

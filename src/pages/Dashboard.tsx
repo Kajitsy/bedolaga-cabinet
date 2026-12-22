@@ -28,6 +28,7 @@ import { API } from '../config/constants';
 import { ChevronRightIcon, StarIcon } from '@/components/icons';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 import { safeLocal } from '../utils/safeStorage';
+import type { TrafficLimitBucket } from '../types';
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -159,6 +160,7 @@ export default function Dashboard() {
   // Traffic refresh state and mutation
   const [trafficRefreshCooldown, setTrafficRefreshCooldown] = useState(0);
   const [trafficData, setTrafficData] = useState<{
+    traffic_limit_gb?: number;
     traffic_used_gb: number;
     traffic_used_percent: number;
     is_unlimited: boolean;
@@ -166,12 +168,19 @@ export default function Dashboard() {
     traffic_remaining_gb?: number | null;
     base_traffic_remaining_gb?: number | null;
     next_traffic_refresh_at?: string | null;
+    has_custom_traffic_limits?: boolean;
+    traffic_limits?: TrafficLimitBucket[];
+    effective_traffic_limit_gb?: number | null;
+    effective_traffic_used_gb?: number | null;
+    effective_traffic_used_percent?: number | null;
+    panel_tag?: string | null;
   } | null>(null);
 
   const refreshTrafficMutation = useMutation({
     mutationFn: () => subscriptionApi.refreshTraffic(subscription?.id),
     onSuccess: (data) => {
       setTrafficData({
+        traffic_limit_gb: data.traffic_limit_gb,
         traffic_used_gb: data.traffic_used_gb,
         traffic_used_percent: data.traffic_used_percent,
         is_unlimited: data.is_unlimited,
@@ -179,6 +188,12 @@ export default function Dashboard() {
         traffic_remaining_gb: data.traffic_remaining_gb,
         base_traffic_remaining_gb: data.base_traffic_remaining_gb,
         next_traffic_refresh_at: data.next_traffic_refresh_at,
+        has_custom_traffic_limits: data.has_custom_traffic_limits,
+        traffic_limits: data.traffic_limits,
+        effective_traffic_limit_gb: data.effective_traffic_limit_gb,
+        effective_traffic_used_gb: data.effective_traffic_used_gb,
+        effective_traffic_used_percent: data.effective_traffic_used_percent,
+        panel_tag: data.panel_tag,
       });
       safeLocal.setItem(
         `traffic_refresh_ts_${subscription?.id ?? 'default'}`,

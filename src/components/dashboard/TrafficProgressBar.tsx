@@ -10,6 +10,7 @@ interface TrafficProgressBarProps {
   limitGb: number;
   percent: number;
   isUnlimited: boolean;
+  isLimited?: boolean;
   compact?: boolean;
 }
 
@@ -20,29 +21,32 @@ export default function TrafficProgressBar({
   limitGb,
   percent,
   isUnlimited,
+  isLimited = false,
   compact = false,
 }: TrafficProgressBarProps) {
   const { t } = useTranslation();
   const { isDark } = useTheme();
   const g = getGlassColors(isDark);
-  const zone = useTrafficZone(percent);
+  const safePercent = Number.isFinite(percent) ? Math.max(0, percent) : 0;
+  const effectivePercent = isLimited ? Math.max(safePercent, 100) : safePercent;
+  const zone = useTrafficZone(effectivePercent);
 
   // Gradient always starts from the accent color (normal zone)
   const startColor = 'rgb(var(--color-accent-400))';
-  const clampedPercent = Math.min(percent, 100);
+  const clampedPercent = Math.min(effectivePercent, 100);
   const barHeight = compact ? 8 : 14;
 
   // Multi-segment gradient matching prototype
   // Warning/danger hex colors are intentional — they represent fixed threshold tints,
   // not theme-dynamic values, and must remain distinct from the zone-based mainVar.
   const fillGradient = useMemo(() => {
-    if (percent < 50) return `linear-gradient(90deg, ${startColor}, ${zone.mainVar})`;
-    if (percent < 75)
+    if (effectivePercent < 50) return `linear-gradient(90deg, ${startColor}, ${zone.mainVar})`;
+    if (effectivePercent < 75)
       return `linear-gradient(90deg, ${startColor}, rgb(var(--color-warning-400)), ${zone.mainVar})`;
-    if (percent < 90)
+    if (effectivePercent < 90)
       return `linear-gradient(90deg, ${startColor}, rgb(var(--color-warning-400)), rgb(var(--color-warning-300)), ${zone.mainVar})`;
     return `linear-gradient(90deg, ${startColor}, rgb(var(--color-warning-400)), rgb(var(--color-warning-300)), rgb(var(--color-error-400)))`;
-  }, [percent, zone.mainVar, startColor]);
+  }, [effectivePercent, zone.mainVar, startColor]);
 
   if (isUnlimited) {
     return (

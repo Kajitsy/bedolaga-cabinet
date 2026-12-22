@@ -415,6 +415,20 @@
       "MONTH": "每月重置",
       "MONTH_ROLLING": "每30天重置"
     },
+    "trafficLimits": {
+      "title": "类别流量限制",
+      "baseLabel": "基础流量",
+      "limitedBadge": "已达上限",
+      "resetAll": "全部重置",
+      "resetBucket": "重置",
+      "resetStrategy": {
+        "DAY": "每日重置",
+        "WEEK": "每周重置",
+        "MONTH": "每月重置",
+        "MONTH_ROLLING": "每30天重置",
+        "NO_RESET": "不重置"
+      }
+    },
     "traffic": "流量",
     "unlimited": "无限",
     "used": "已使用",
@@ -4235,6 +4249,7 @@
       "trafficLimitLabel": "流量限制",
       "gbUnit": "GB",
       "trafficLimitHint": "0 = 无限流量",
+      "trafficLimitBaseHint": "设置基础流量上限（用于未分类节点）。若为 0 且 Remnawave 中存在类别，则无限仅适用于基础节点。",
       "deviceLimitLabel": "套餐中的设备数",
       "tierLevelLabel": "套餐等级",
       "tierLevelHint": "影响套餐之间的升级可用性",
@@ -4327,6 +4342,7 @@
       "lavaProductDesc": "来自 Lava 后台的产品 UUID：价格与扣款周期在那里设置。留空则该套餐不支持自动续订。",
       "panelTagLabel": "Remnawave 面板标签",
       "panelTagDesc": "最多 16 个字符：拉丁字母、数字和下划线。留空则使用设置中的通用标签（试用或付费）。面板中通过该标签可看出用户所用套餐。",
+      "panelTagCategoriesHint": "类别流量限制规则会在 Remnawave 中自动绑定到此标签。",
       "trialDaysLabel": "此套餐的试用天数",
       "trialDaysDesc": "留空则使用全局试用时长设置。",
       "descriptionPlaceholder2": "套餐简短描述",
@@ -5080,6 +5096,8 @@
           "deviceLimitTitle": "设备上限",
           "deviceLimitHint": "套餐上限：{{max}}",
           "removePackage": "移除流量包",
+          "resetTrafficTitle": "重置流量",
+          "trafficLimitReset": "已用流量已重置",
           "purchasedExtra": "已加购 {{gb}} GB",
           "periodDays": "{{count}}天",
           "noNodeUsage": "该时段没有节点流量",
@@ -5101,7 +5119,10 @@
             "removePackage": "移除 {{gb}} GB 流量包？其流量将消失。",
             "deleteDevice": "删除设备“{{name}}”？需要重新连接。",
             "resetDevices": "重置所有设备？所有客户端需要重新连接。",
-            "cancelSbp": "关闭 SBP 自动扣款？"
+            "cancelSbp": "关闭 SBP 自动扣款？",
+            "resetTrafficAll": "重置基础及所有类别的已用流量？",
+            "resetTrafficBase": "重置基础已用流量？",
+            "resetTrafficCategory": "重置类别“{{name}}”的已用流量？"
           },
           "lastPayment": "最近付款",
           "autopay": "自动续费",
@@ -5474,8 +5495,13 @@
             "trafficLimit": "流量上限",
             "trafficUsed": "已用",
             "devices": "设备",
-            "squads": "分组"
+            "squads": "分组",
+            "tag": "标签",
+            "trafficLimits": "流量类别"
           },
+          "noCategories": "无",
+          "categoriesCount_other": "{{count}} 个类别",
+          "categoriesWithLimited_other": "{{count}} 个类别（{{limited}} 个已达上限）",
           "graceNote": "该用户拥有至 {{date}} 的临时访问权限，在此期间面板保留其设置。这不是差异，无需同步。"
         },
         "loadError": "无法加载用户",

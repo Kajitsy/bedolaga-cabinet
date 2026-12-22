@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   adminUsersApi,
+  type ResetTrafficLimitRequest,
   type UpdateRestrictionsRequest,
   type UpdateSubscriptionRequest,
 } from '@/api/adminUsers';
@@ -88,6 +89,19 @@ export function useUserDetailActions(userId: number, data: UserDetailData) {
             ...withSubscription,
           }),
         { success: t('admin.users.detail.subscription.trafficRemoved'), after: refreshCard },
+      ),
+    resetTrafficLimit: (payload: ResetTrafficLimitRequest) =>
+      run(
+        () =>
+          adminUsersApi.resetTrafficLimit(userId, {
+            ...payload,
+            subscription_id: payload.subscription_id ?? subscriptionId,
+          }),
+        {
+          success: (response) =>
+            response.message || t('admin.users.detail.subscription.trafficLimitReset'),
+          after: refreshCard,
+        },
       ),
     setDeviceLimit: (limit: number) =>
       run(

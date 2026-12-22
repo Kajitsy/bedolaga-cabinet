@@ -72,6 +72,29 @@ export interface TrafficAccountingSummary {
   next_traffic_refresh_at?: string | null;
 }
 
+export interface TrafficLimitBucket {
+  category_uuid: string;
+  category_name: string;
+  traffic_limit_bytes: number;
+  traffic_limit_gb: number;
+  used_traffic_bytes: number;
+  used_traffic_gb: number;
+  traffic_used_percent: number;
+  traffic_limit_strategy: string;
+  is_limited: boolean;
+  is_unlimited: boolean;
+  last_traffic_reset_at?: string | null;
+}
+
+export interface TrafficLimitsSummary {
+  has_custom_traffic_limits?: boolean;
+  traffic_limits?: TrafficLimitBucket[];
+  effective_traffic_limit_gb?: number | null;
+  effective_traffic_used_gb?: number | null;
+  effective_traffic_used_percent?: number | null;
+  panel_tag?: string | null;
+}
+
 export interface TrafficPurchase {
   remaining_gb?: number | null;
   id: number;
@@ -82,7 +105,7 @@ export interface TrafficPurchase {
   progress_percent: number;
 }
 
-export interface Subscription extends TrafficAccountingSummary {
+export interface Subscription extends TrafficAccountingSummary, TrafficLimitsSummary {
   id: number;
   status: string;
   is_trial: boolean;
@@ -126,7 +149,7 @@ export interface SubscriptionStatusResponse {
 }
 
 // Multi-tariff subscription list item (from GET /cabinet/subscriptions)
-export interface SubscriptionListItem extends TrafficAccountingSummary {
+export interface SubscriptionListItem extends TrafficAccountingSummary, TrafficLimitsSummary {
   id: number;
   status: string;
   tariff_id: number | null;

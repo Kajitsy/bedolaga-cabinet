@@ -3,6 +3,8 @@ import { useSubscriptionMirror } from '@/hooks/useSubscriptionMirror';
 import { MirrorSelector } from '@/components/connection/MirrorSelector';
 import { hasUnknownManagedTraffic } from '@/utils/trafficAccounting';
 import ManagedTrafficSummary from '@/components/subscription/ManagedTrafficSummary';
+import TrafficLimitsBreakdown from '@/components/subscription/TrafficLimitsBreakdown';
+import { getDisplayTraffic } from '@/utils/trafficLimits';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -170,6 +172,8 @@ export default function SubscriptionLite() {
   }
 
   const showsAddons = showsAddonOptions(subscription);
+  const displayTraffic = getDisplayTraffic(subscription);
+  const unknownTraffic = hasUnknownManagedTraffic(subscription);
   // Пока режим продаж неизвестен, строку «Серверы» не рисуем вовсе: иначе она
   // успевает появиться и тут же исчезнуть, когда приходит ответ о тарифах.
   const managesServers = Boolean(purchaseOptions) && purchaseOptions?.sales_mode !== 'tariffs';
@@ -195,16 +199,27 @@ export default function SubscriptionLite() {
             : t('lite.status.active', { date: formatLiteDate(subscription.end_date) })}
         </p>
         <div className="mt-7">
-          {hasUnknownManagedTraffic(subscription) ? (
+          {unknownTraffic ? (
             <div className="h-9" aria-hidden="true" />
           ) : (
             <LiteMeter
-              usedGb={subscription.traffic_used_gb}
-              limitGb={subscription.traffic_limit_gb}
-              usedPercent={subscription.traffic_used_percent}
+              usedGb={displayTraffic.usedGb}
+              limitGb={displayTraffic.limitGb}
+              usedPercent={displayTraffic.percent}
             />
           )}
           <ManagedTrafficSummary subscription={subscription} />
+          {!unknownTraffic &&
+            displayTraffic.hasCustomLimits &&
+            displayTraffic.buckets.length > 0 && (
+              <TrafficLimitsBreakdown
+                baseLimitGb={displayTraffic.baseLimitGb}
+                baseUsedGb={displayTraffic.baseUsedGb}
+                baseResetMode={subscription.traffic_reset_mode}
+                buckets={displayTraffic.buckets}
+                compact
+              />
+            )}
         </div>
       </section>
 

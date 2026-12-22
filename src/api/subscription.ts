@@ -31,6 +31,7 @@ import type {
   SubscriptionsListResponse,
   RenewalOption,
   TrafficPackage,
+  TrafficLimitBucket,
   TrialInfo,
   PurchaseOptions,
   PurchaseSelection,
@@ -330,6 +331,12 @@ export const subscriptionApi = {
     next_traffic_refresh_at?: string | null;
     lifetime_used_bytes?: number;
     lifetime_used_gb?: number;
+    has_custom_traffic_limits?: boolean;
+    traffic_limits?: TrafficLimitBucket[];
+    effective_traffic_limit_gb?: number | null;
+    effective_traffic_used_gb?: number | null;
+    effective_traffic_used_percent?: number | null;
+    panel_tag?: string | null;
   }> => {
     const response = await apiClient.post(
       '/cabinet/subscription/refresh-traffic',

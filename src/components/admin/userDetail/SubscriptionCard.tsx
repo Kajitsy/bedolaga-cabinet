@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
+  ResetTrafficLimitRequest,
   UserAvailableTariff,
   UserPanelInfo,
   UserSubscriptionInfo,
@@ -11,11 +13,15 @@ import {
   useMoney,
   useTrafficLabel,
 } from '@/components/admin/users';
+import TrafficLimitsBreakdown, {
+  type ResetTrafficLimitTarget,
+} from '@/components/subscription/TrafficLimitsBreakdown';
 import { SubscriptionIcon, XIcon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useDestructiveConfirm, useNativeDialog } from '@/platform/hooks/useNativeDialog';
 import { formatShortDate } from '@/utils/format';
 import { formatGb } from '@/utils/formatNumber';
+import { getDisplayTraffic } from '@/utils/trafficLimits';
 import { uiLocale } from '@/utils/uiLocale';
 import { usePaymentMethodLabel } from './ActivityRows';
 import { ExtendMenu } from './ExtendMenu';
@@ -33,6 +39,7 @@ export interface SubscriptionCardActions {
   removeTraffic: (purchaseId: number) => Promise<boolean>;
   setDeviceLimit: (limit: number) => Promise<boolean>;
   cancelSbp: () => Promise<boolean>;
+  resetTrafficLimit?: (target: ResetTrafficLimitRequest) => Promise<boolean>;
 }
 
 interface SubscriptionCardProps {
@@ -78,10 +85,51 @@ export function SubscriptionCard({
   const money = useMoney();
   const trafficLabel = useTrafficLabel();
   const methodLabel = usePaymentMethodLabel();
+  const [resettingKey, setResettingKey] = useState<string | null>(null);
 
   const usedGb = panelInfo?.found
     ? panelInfo.used_traffic_bytes / BYTES_IN_GB
     : sub.traffic_used_gb;
+  const limits = sub.traffic_limits?.length
+    ? sub.traffic_limits
+    : sub.traffic_limits === undefined && panelInfo?.found
+      ? (panelInfo.traffic_limits ?? [])
+      : [];
+  const displayTraffic = getDisplayTraffic({
+    ...sub,
+    traffic_used_gb: usedGb,
+    traffic_limits: limits,
+  });
+
+  const handleResetLimit = async (target: ResetTrafficLimitTarget) => {
+    if (!actions.resetTrafficLimit) return;
+    let message: string;
+    let key: string;
+    if (target.reset_all) {
+      message = t(`${ns}.confirm.resetTrafficAll`);
+      key = 'all';
+    } else if (target.category_uuid) {
+      const bucketName =
+        limits.find((bucket) => bucket.category_uuid === target.category_uuid)?.category_name ??
+        target.category_uuid;
+      message = t(`${ns}.confirm.resetTrafficCategory`, { name: bucketName });
+      key = target.category_uuid;
+    } else {
+      message = t(`${ns}.confirm.resetTrafficBase`);
+      key = 'base';
+    }
+    const ok = await confirmDestructive(message, t(`${ns}.resetTrafficTitle`));
+    if (!ok) return;
+    setResettingKey(key);
+    try {
+      await actions.resetTrafficLimit({
+        ...target,
+        subscription_id: sub.id,
+      });
+    } finally {
+      setResettingKey(null);
+    }
+  };
   const inactive = sub.status === 'expired' || sub.status === 'disabled';
   const topupPackages =
     currentTariff?.traffic_topup_enabled && currentTariff.traffic_topup_packages
@@ -170,10 +218,24 @@ export function SubscriptionCard({
           <div className="flex items-baseline justify-between gap-3 text-xs">
             <span className="text-dark-500">{t('admin.users.detail.overview.trafficPeriod')}</span>
             <span className="font-medium tabular-nums text-dark-200">
-              {trafficLabel(usedGb, sub.traffic_limit_gb)}
+              {trafficLabel(displayTraffic.usedGb, displayTraffic.limitGb)}
             </span>
           </div>
-          <TrafficBar usedGb={usedGb} limitGb={sub.traffic_limit_gb} label={false} />
+          <TrafficBar
+            usedGb={displayTraffic.usedGb}
+            limitGb={displayTraffic.limitGb}
+            label={false}
+          />
+          {limits.length > 0 && (
+            <TrafficLimitsBreakdown
+              baseLimitGb={displayTraffic.baseLimitGb}
+              baseUsedGb={displayTraffic.baseUsedGb}
+              buckets={displayTraffic.buckets}
+              compact
+              onResetLimit={canManage && actions.resetTrafficLimit ? handleResetLimit : undefined}
+              resettingKey={resettingKey}
+            />
+          )}
           {sub.purchased_traffic_gb > 0 && (
             <span className="text-xs text-dark-500">
               {t(`${ns}.purchasedExtra`, { gb: formatGb(sub.purchased_traffic_gb) })}

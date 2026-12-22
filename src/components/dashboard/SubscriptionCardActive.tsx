@@ -1,5 +1,7 @@
 import { hasUnknownManagedTraffic } from '@/utils/trafficAccounting';
 import ManagedTrafficSummary from '@/components/subscription/ManagedTrafficSummary';
+import TrafficLimitsBreakdown from '@/components/subscription/TrafficLimitsBreakdown';
+import { getDisplayTraffic } from '@/utils/trafficLimits';
 import { uiLocale } from '@/utils/uiLocale';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -13,11 +15,12 @@ import { useTrafficZone } from '../../hooks/useTrafficZone';
 import { formatTraffic } from '../../utils/formatTraffic';
 import { getGlassColors } from '../../utils/glassTheme';
 import { CalendarIcon, RefreshIcon, SparklesIcon } from '@/components/icons';
-import type { Subscription } from '../../types';
+import type { Subscription, TrafficLimitBucket } from '../../types';
 
 interface SubscriptionCardActiveProps {
   subscription: Subscription;
   trafficData: {
+    traffic_limit_gb?: number;
     traffic_used_gb: number;
     traffic_used_percent: number;
     is_unlimited: boolean;
@@ -25,6 +28,12 @@ interface SubscriptionCardActiveProps {
     traffic_remaining_gb?: number | null;
     base_traffic_remaining_gb?: number | null;
     next_traffic_refresh_at?: string | null;
+    has_custom_traffic_limits?: boolean;
+    traffic_limits?: TrafficLimitBucket[];
+    effective_traffic_limit_gb?: number | null;
+    effective_traffic_used_gb?: number | null;
+    effective_traffic_used_percent?: number | null;
+    panel_tag?: string | null;
   } | null;
   refreshTrafficMutation: UseMutationResult<unknown, unknown, void, unknown>;
   trafficRefreshCooldown: number;
@@ -43,9 +52,11 @@ export default function SubscriptionCardActive({
   const g = getGlassColors(isDark);
 
   const unknownTraffic = hasUnknownManagedTraffic(subscription, trafficData);
-  const usedPercent = trafficData?.traffic_used_percent ?? subscription.traffic_used_percent;
-  const usedGb = trafficData?.traffic_used_gb ?? subscription.traffic_used_gb;
-  const isUnlimited = trafficData?.is_unlimited ?? subscription.traffic_limit_gb === 0;
+  const displayTraffic = getDisplayTraffic(subscription, trafficData);
+  const usedPercent = displayTraffic.percent;
+  const usedGb = displayTraffic.usedGb;
+  const limitGb = displayTraffic.limitGb;
+  const isUnlimited = displayTraffic.isUnlimited;
   const zone = useTrafficZone(usedPercent);
   const animatedPercent = useAnimatedNumber(usedPercent);
 
@@ -131,7 +142,7 @@ export default function SubscriptionCardActive({
                 <span className="ml-px text-lg font-medium text-dark-400">%</span>
               </div>
               <div className="mt-0.5 font-mono text-[11px] text-dark-400">
-                {formatTraffic(usedGb)} / {formatTraffic(subscription.traffic_limit_gb)}
+                {formatTraffic(usedGb)} / {formatTraffic(limitGb)}
               </div>
             </>
           )}
@@ -145,12 +156,21 @@ export default function SubscriptionCardActive({
         ) : (
           <TrafficProgressBar
             usedGb={usedGb}
-            limitGb={subscription.traffic_limit_gb}
+            limitGb={limitGb}
             percent={usedPercent}
             isUnlimited={isUnlimited}
           />
         )}
         <ManagedTrafficSummary subscription={subscription} refreshed={trafficData} />
+        {!unknownTraffic && displayTraffic.hasCustomLimits && displayTraffic.buckets.length > 0 && (
+          <TrafficLimitsBreakdown
+            baseLimitGb={displayTraffic.baseLimitGb}
+            baseUsedGb={displayTraffic.baseUsedGb}
+            baseResetMode={subscription.traffic_reset_mode}
+            buckets={displayTraffic.buckets}
+            compact
+          />
+        )}
       </div>
 
       {/* ─── Connect Device Button ─── */}

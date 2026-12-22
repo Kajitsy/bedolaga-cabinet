@@ -104,3 +104,38 @@ it.each([0, 120])(
     expect(screen.queryByText(/^0\.0 \/ /)).toBeNull();
   },
 );
+
+describe('мультилимиты трафика в списке подписок', () => {
+  it('при базовом лимите 0 и конечной категории не показывает ∞, а выводит эффективный счётчик', async () => {
+    await renderCard(
+      item({
+        tariff_id: 7,
+        tariff_name: 'Multi',
+        traffic_limit_gb: 0,
+        traffic_used_gb: 2,
+        has_custom_traffic_limits: true,
+        effective_traffic_limit_gb: 50,
+        effective_traffic_used_gb: 12.5,
+        effective_traffic_used_percent: 25,
+        traffic_limits: [
+          {
+            category_uuid: 'cat-ru',
+            category_name: 'RU',
+            traffic_limit_bytes: 50 * 1024 ** 3,
+            traffic_limit_gb: 50,
+            used_traffic_bytes: 12.5 * 1024 ** 3,
+            used_traffic_gb: 12.5,
+            traffic_used_percent: 25,
+            traffic_limit_strategy: 'MONTH',
+            is_limited: false,
+            is_unlimited: false,
+          },
+        ],
+      }),
+    );
+
+    expect(screen.queryByText('∞')).toBeNull();
+    expect(screen.getByText(/12\.5 \/ 50/)).toBeTruthy();
+    expect(screen.getByText(/RU:/)).toBeTruthy();
+  });
+});

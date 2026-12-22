@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { PanelSyncStatusResponse } from '@/api/adminUsers';
+import type { TrafficLimitBucket } from '@/types';
 import { panelSyncRows } from './panelSyncRows';
+
+const GB = 1024 ** 3;
+
+const bucket = (overrides: Partial<TrafficLimitBucket> = {}): TrafficLimitBucket => ({
+  category_uuid: 'cat-1',
+  category_name: 'RU',
+  traffic_limit_bytes: 50 * GB,
+  traffic_limit_gb: 50,
+  used_traffic_bytes: 10 * GB,
+  used_traffic_gb: 10,
+  traffic_used_percent: 20,
+  traffic_limit_strategy: 'MONTH',
+  is_limited: false,
+  is_unlimited: false,
+  ...overrides,
+});
 
 const base: PanelSyncStatusResponse = {
   user_id: 1,
@@ -63,6 +80,62 @@ describe('panelSyncRows', () => {
         panel_squads: ['a'],
       }),
     ).toEqual(['trafficLimit', 'trafficUsed', 'devices', 'squads']);
+  });
+
+  it('тег панели: пусто и null совпадают, разные значения подсвечиваются', () => {
+    expect(differing({ ...base, bot_tag: null, panel_tag: '' })).toEqual([]);
+    expect(differing({ ...base, bot_tag: 'PRO', panel_tag: 'PRO' })).toEqual([]);
+    expect(differing({ ...base, bot_tag: 'PRO', panel_tag: 'BASIC' })).toEqual(['tag']);
+    expect(differing({ ...base, bot_tag: 'PRO', panel_tag: null })).toEqual(['tag']);
+  });
+
+  it('категории трафика: порядок и допуск 0.5 GiB не дают расхождения', () => {
+    const a = bucket({ category_uuid: 'a', used_traffic_bytes: 10 * GB });
+    const b = bucket({ category_uuid: 'b', category_name: 'EU', traffic_limit_bytes: 20 * GB });
+    const aNear = bucket({ category_uuid: 'a', used_traffic_bytes: 10.4 * GB });
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a, b],
+        panel_traffic_limits: [b, aNear],
+      }),
+    ).toEqual([]);
+  });
+
+  it('категории трафика: отличия по лимиту, расходу > 0.5 GiB, is_limited или составу', () => {
+    const a = bucket({ category_uuid: 'a', used_traffic_bytes: 10 * GB });
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a],
+        panel_traffic_limits: [bucket({ category_uuid: 'a', used_traffic_bytes: 11 * GB })],
+      }),
+    ).toEqual(['trafficLimits']);
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a],
+        panel_traffic_limits: [bucket({ category_uuid: 'a', traffic_limit_bytes: 60 * GB })],
+      }),
+    ).toEqual(['trafficLimits']);
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a],
+        panel_traffic_limits: [bucket({ category_uuid: 'a', is_limited: true })],
+      }),
+    ).toEqual(['trafficLimits']);
+
+    expect(
+      differing({
+        ...base,
+        bot_traffic_limits: [a],
+        panel_traffic_limits: [],
+      }),
+    ).toEqual(['trafficLimits']);
   });
 });
 

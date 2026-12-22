@@ -15,6 +15,7 @@ import {
 import type { SubscriptionListItem } from '../../types';
 import { needsTariff, tariffSelectionPath } from '@/utils/legacySubscription';
 import { hasUnknownManagedTraffic } from '@/utils/trafficAccounting';
+import { formatBucketLimit, getDisplayTraffic, isCategoryLimited } from '@/utils/trafficLimits';
 import { connectFooterState } from './connectFooterState';
 import { SubscriptionConnectFooter } from './SubscriptionConnectFooter';
 
@@ -114,15 +115,15 @@ export default function SubscriptionListCard({
     subscription.status === 'trial' ||
     subscription.status === 'limited';
   const isExpired = subscription.status === 'expired' || subscription.status === 'disabled';
-  const trafficLimit = subscription.traffic_limit_gb;
-  const trafficUsed = subscription.traffic_used_gb;
+  const displayTraffic = getDisplayTraffic(subscription);
+  const trafficLimit = displayTraffic.limitGb;
+  const trafficUsed = displayTraffic.usedGb;
   const unknownTraffic = hasUnknownManagedTraffic(subscription);
-  const isUnlimited = trafficLimit === 0;
-  const trafficPercent = isUnlimited
-    ? 0
-    : trafficLimit > 0
-      ? Math.min(100, (trafficUsed / trafficLimit) * 100)
-      : 0;
+  const isUnlimited = displayTraffic.isUnlimited;
+  const trafficPercent = displayTraffic.percent;
+  const formattedLimit = Number.isInteger(trafficLimit)
+    ? String(trafficLimit)
+    : trafficLimit.toFixed(1);
   const trafficColor =
     trafficPercent >= 90
       ? 'bg-error-400'
@@ -190,7 +191,7 @@ export default function SubscriptionListCard({
                   ? '—'
                   : isUnlimited
                     ? '∞'
-                    : `${trafficUsed.toFixed(1)} / ${trafficLimit} ${t('common.units.gb', 'ГБ')}`}
+                    : `${trafficUsed.toFixed(1)} / ${formattedLimit} ${t('common.units.gb', 'ГБ')}`}
               </span>
             </div>
             {!isUnlimited && !unknownTraffic && (
@@ -201,6 +202,28 @@ export default function SubscriptionListCard({
                 />
               </div>
             )}
+            {!unknownTraffic &&
+              displayTraffic.hasCustomLimits &&
+              displayTraffic.buckets.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {displayTraffic.buckets.map((bucket) => {
+                    const limited = isCategoryLimited(bucket);
+                    return (
+                      <span
+                        key={bucket.category_uuid}
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] tabular-nums ${
+                          limited
+                            ? 'border-warning-400/30 bg-warning-400/10 text-warning-400'
+                            : 'border-dark-700/40 text-dark-400'
+                        }`}
+                      >
+                        <span className="max-w-[96px] truncate">{bucket.category_name}:</span>
+                        <span>{formatBucketLimit(bucket, t)}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
           </div>
         )}
 

@@ -435,6 +435,20 @@
       "MONTH": "Resets monthly",
       "MONTH_ROLLING": "Resets every 30 days"
     },
+    "trafficLimits": {
+      "title": "Category limits",
+      "baseLabel": "Base traffic",
+      "limitedBadge": "Limited",
+      "resetAll": "Reset all",
+      "resetBucket": "Reset",
+      "resetStrategy": {
+        "DAY": "Resets daily",
+        "WEEK": "Resets weekly",
+        "MONTH": "Resets monthly",
+        "MONTH_ROLLING": "Resets every 30 days",
+        "NO_RESET": "No reset"
+      }
+    },
     "traffic": "Traffic",
     "unlimited": "Unlimited",
     "used": "Used",
@@ -5200,6 +5214,7 @@
       "trafficLimitLabel": "Traffic limit",
       "gbUnit": "GB",
       "trafficLimitHint": "0 = unlimited traffic",
+      "trafficLimitBaseHint": "Sets the base traffic limit (for uncategorized nodes). When 0 and categories exist in Remnawave, unlimited applies only to base nodes.",
       "deviceLimitLabel": "Devices in tariff",
       "tierLevelLabel": "Tariff tier level",
       "tierLevelHint": "Affects upgrade availability between tariffs",
@@ -5292,6 +5307,7 @@
       "lavaProductDesc": "Product UUID from the Lava dashboard: price and charge period are configured there. Empty — auto-renewal is unavailable for this tariff.",
       "panelTagLabel": "Remnawave panel tag",
       "panelTagDesc": "Up to 16 characters: Latin letters, digits and underscore. Empty — the global tag from settings (trial or paid). The tag shows in the panel which tariff a user is on.",
+      "panelTagCategoriesHint": "Category traffic limit rules are automatically bound to this tag in Remnawave.",
       "trialDaysLabel": "Trial days on this tariff",
       "trialDaysDesc": "Empty — the global trial duration setting."
     },
@@ -6182,6 +6198,8 @@
           "deviceLimitTitle": "Device limit",
           "deviceLimitHint": "Plan maximum: {{max}}",
           "removePackage": "Remove package",
+          "resetTrafficTitle": "Reset traffic",
+          "trafficLimitReset": "Used traffic has been reset",
           "purchasedExtra": "{{gb}} GB purchased",
           "periodDays": "{{count}}d",
           "noNodeUsage": "No node traffic in this period",
@@ -6203,7 +6221,10 @@
             "removePackage": "Remove the {{gb}} GB package? Its traffic will be gone.",
             "deleteDevice": "Delete device “{{name}}”? It will have to reconnect.",
             "resetDevices": "Reset all devices? Every client will have to reconnect.",
-            "cancelSbp": "Disable the SBP auto-payment?"
+            "cancelSbp": "Disable the SBP auto-payment?",
+            "resetTrafficAll": "Reset used traffic for base and all categories?",
+            "resetTrafficBase": "Reset used base traffic?",
+            "resetTrafficCategory": "Reset used traffic for category “{{name}}”?"
           },
           "lastPayment": "Last payment",
           "autopay": "Auto-renewal",
@@ -6579,8 +6600,15 @@
             "trafficLimit": "Traffic limit",
             "trafficUsed": "Used",
             "devices": "Devices",
-            "squads": "Squads"
+            "squads": "Squads",
+            "tag": "Tag",
+            "trafficLimits": "Traffic categories"
           },
+          "noCategories": "None",
+          "categoriesCount_one": "{{count}} category",
+          "categoriesCount_other": "{{count}} categories",
+          "categoriesWithLimited_one": "{{count}} category ({{limited}} limited)",
+          "categoriesWithLimited_other": "{{count}} categories ({{limited}} limited)",
           "graceNote": "This person has temporary access until {{date}} — while it lasts, the panel holds its settings. That is not a mismatch, nothing needs syncing."
         },
         "loadError": "Could not load the user",

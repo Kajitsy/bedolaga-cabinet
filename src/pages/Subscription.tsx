@@ -3,6 +3,9 @@ import { useSubscriptionMirror } from '@/hooks/useSubscriptionMirror';
 import { MirrorSelector } from '@/components/connection/MirrorSelector';
 import { hasUnknownManagedTraffic } from '@/utils/trafficAccounting';
 import ManagedTrafficSummary from '@/components/subscription/ManagedTrafficSummary';
+import TrafficLimitsBreakdown from '@/components/subscription/TrafficLimitsBreakdown';
+import { getDisplayTraffic } from '@/utils/trafficLimits';
+import type { TrafficLimitBucket } from '../types';
 import { uiLocale } from '@/utils/uiLocale';
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -222,6 +225,7 @@ export default function Subscription() {
 
   // Revoke (reissue) cooldown state
   const [trafficData, setTrafficData] = useState<{
+    traffic_limit_gb?: number;
     traffic_used_gb: number;
     traffic_used_percent: number;
     is_unlimited: boolean;
@@ -229,6 +233,12 @@ export default function Subscription() {
     traffic_remaining_gb?: number | null;
     base_traffic_remaining_gb?: number | null;
     next_traffic_refresh_at?: string | null;
+    has_custom_traffic_limits?: boolean;
+    traffic_limits?: TrafficLimitBucket[];
+    effective_traffic_limit_gb?: number | null;
+    effective_traffic_used_gb?: number | null;
+    effective_traffic_used_percent?: number | null;
+    panel_tag?: string | null;
   } | null>(null);
 
   // Detect multi-tariff mode from cached subscriptions-list
@@ -289,7 +299,8 @@ export default function Subscription() {
   );
   const displayedConnectionUrl = mirrorSelection.url;
   // Traffic zone (theme-aware) — called unconditionally at top level
-  const usedPercent = trafficData?.traffic_used_percent ?? subscription?.traffic_used_percent ?? 0;
+  const displayTraffic = subscription ? getDisplayTraffic(subscription, trafficData) : null;
+  const usedPercent = displayTraffic?.percent ?? 0;
   const zone = useTrafficZone(usedPercent);
 
   // Purchase options (needed for balance_kopeks in device/traffic/server management)
@@ -333,6 +344,7 @@ export default function Subscription() {
     mutationFn: () => subscriptionApi.refreshTraffic(subscriptionId),
     onSuccess: (data) => {
       setTrafficData({
+        traffic_limit_gb: data.traffic_limit_gb,
         traffic_used_gb: data.traffic_used_gb,
         traffic_used_percent: data.traffic_used_percent,
         is_unlimited: data.is_unlimited,
@@ -340,6 +352,12 @@ export default function Subscription() {
         traffic_remaining_gb: data.traffic_remaining_gb,
         base_traffic_remaining_gb: data.base_traffic_remaining_gb,
         next_traffic_refresh_at: data.next_traffic_refresh_at,
+        has_custom_traffic_limits: data.has_custom_traffic_limits,
+        traffic_limits: data.traffic_limits,
+        effective_traffic_limit_gb: data.effective_traffic_limit_gb,
+        effective_traffic_used_gb: data.effective_traffic_used_gb,
+        effective_traffic_used_percent: data.effective_traffic_used_percent,
+        panel_tag: data.panel_tag,
       });
       safeLocal.setItem(`traffic_refresh_ts_${subscriptionId ?? 'default'}`, Date.now().toString());
       if (data.rate_limited && data.retry_after_seconds) {
@@ -451,9 +469,10 @@ export default function Subscription() {
       {subscription ? (
         (() => {
           const unknownTraffic = hasUnknownManagedTraffic(subscription, trafficData);
-          const usedGb = trafficData?.traffic_used_gb ?? subscription.traffic_used_gb;
-          const isUnlimited =
-            (trafficData?.is_unlimited ?? false) || subscription.traffic_limit_gb === 0;
+          const cardTraffic = displayTraffic ?? getDisplayTraffic(subscription, trafficData);
+          const usedGb = cardTraffic.usedGb;
+          const limitGb = cardTraffic.limitGb;
+          const isUnlimited = cardTraffic.isUnlimited;
           const connectedDevices = devicesData?.total ?? 0;
           const isAtDeviceLimit =
             subscription.device_limit > 0 && connectedDevices >= subscription.device_limit;
@@ -660,7 +679,7 @@ export default function Subscription() {
                         ? '—'
                         : isUnlimited
                           ? formatTraffic(usedGb)
-                          : `${formatTraffic(usedGb)} / ${formatTraffic(subscription.traffic_limit_gb)}`}
+                          : `${formatTraffic(usedGb)} / ${formatTraffic(limitGb)}`}
                     </span>
                     <button
                       onClick={() => refreshTrafficMutation.mutate()}
@@ -688,13 +707,23 @@ export default function Subscription() {
                 ) : (
                   <TrafficProgressBar
                     usedGb={usedGb}
-                    limitGb={subscription.traffic_limit_gb}
+                    limitGb={limitGb}
                     percent={usedPercent}
                     isUnlimited={isUnlimited}
                     compact
                   />
                 )}
                 <ManagedTrafficSummary subscription={subscription} refreshed={trafficData} />
+                {!unknownTraffic &&
+                  cardTraffic.hasCustomLimits &&
+                  cardTraffic.buckets.length > 0 && (
+                    <TrafficLimitsBreakdown
+                      baseLimitGb={cardTraffic.baseLimitGb}
+                      baseUsedGb={cardTraffic.baseUsedGb}
+                      baseResetMode={subscription.traffic_reset_mode}
+                      buckets={cardTraffic.buckets}
+                    />
+                  )}
               </div>
 
               {/* ─── Connect Device Button ─── */}
